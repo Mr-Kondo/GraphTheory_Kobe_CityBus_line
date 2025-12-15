@@ -1,0 +1,421 @@
+% !TEX program = lualatex
+\documentclass[a4paper,11pt]{ltjsarticle} % LuaLaTeX + 日本語向け
+
+% ======================
+% 基本パッケージ
+% ======================
+\usepackage{geometry}
+\geometry{
+  top=18mm,bottom=18mm,left=18mm,right=18mm,
+  headheight=15pt,headsep=6mm,footskip=10mm
+}
+\usepackage{graphicx}
+% 画像が見つからない場合にエラーで止まらず、枠を表示する設定
+\let\oldincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{%
+  \IfFileExists{#2}{%
+    \oldincludegraphics[#1]{#2}%
+  }{%
+    % 画像がない場合は枠線とファイル名を表示
+    \fbox{\begin{minipage}[c][3cm][c]{\linewidth}\centering \textbf{Image Not Found}\\\small \detokenize{#2}\end{minipage}}%
+  }%
+}
+\usepackage{lmodern}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{multicol}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% ======================
+% 見た目（子ども向け）
+% ======================
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\definecolor{KOBE}{HTML}{1E88E5}   % 神戸市営バス色（例）
+\definecolor{SHINKI}{HTML}{E53935} % 神姫バス色（例）
+\definecolor{ACCENT}{HTML}{2E7D32}
+
+\newcommand{\TitleFont}{\fontsize{20}{26}\selectfont}
+\newcommand{\HOneFont}{\fontsize{16}{24}\selectfont}
+\newcommand{\HTwoFont}{\fontsize{13}{19}\selectfont}
+
+\newcommand{\Badge}[1]{%
+  \begingroup
+  \setlength{\fboxsep}{4pt}%
+  \colorbox{ACCENT!15}{\textbf{#1}}%
+  \endgroup
+}
+
+% ======================
+% ヘッダ・フッタ
+% ======================
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small バスで学ぶグラフ理論（西神中央〜明石）}
+\rhead{\small \thepage}
+\cfoot{\small \textcopyright\ \the\year\ つくった人：\underline{\hspace{18mm}}}
+
+% ======================
+% よく使う環境（説明・用語・問題）
+% ======================
+\newsavebox{\KidBoxBox}
+\newenvironment{KidBox}[1]{%
+  \vspace{4pt}
+  \begingroup
+  \setlength{\fboxsep}{10pt}%
+  \begin{lrbox}{\KidBoxBox}%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+    {\HTwoFont\textbf{#1}}\par\medskip
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \noindent
+  \colorbox{ACCENT!10}{\usebox{\KidBoxBox}}%
+  \endgroup
+  \vspace{6pt}
+}{}
+
+\newenvironment{TermBox}{%
+  \begin{KidBox}{ことば（用語）}
+  \begin{itemize}[leftmargin=*,itemsep=4pt]
+}{%
+  \end{itemize}
+  \end{KidBox}
+}
+
+\newcounter{qno}
+\newenvironment{Quiz}[1][]{%
+  \refstepcounter{qno}
+  \begin{KidBox}{もんだい \theqno\ #1}
+}{%
+  \end{KidBox}
+}
+
+\newcommand{\AnswerLine}[1][1]{%
+  \vspace{2pt}
+  \noindent\underline{\hspace{\dimexpr\linewidth\relax}}\\[-2pt]
+  \ifnum#1>1
+    \noindent\underline{\hspace{\dimexpr\linewidth\relax}}\\[-2pt]
+  \fi
+  \ifnum#1>2
+    \noindent\underline{\hspace{\dimexpr\linewidth\relax}}\\[-2pt]
+  \fi
+  \vspace{2pt}
+}
+
+% ======================
+% TikZ：グラフ（バス停＝点、路線＝線）
+% ======================
+\tikzset{
+  stop/.style={
+    circle, draw=black, fill=white,
+    minimum size=8mm, inner sep=0pt, font=\small
+  },
+  edgeKobe/.style={line width=1.4pt, draw=KOBE},
+  edgeShinki/.style={line width=1.4pt, draw=SHINKI},
+  edgeWalk/.style={line width=1.0pt, draw=black!60, dashed},
+}
+
+\newcommand{\Stop}[3][]{% \Stop[オプション]{ノード名}{表示文字}
+  \node[stop,#1] (#2) {#3};
+}
+
+% ======================
+% 表紙（厚紙想定：印刷側で紙を変える）
+% ======================
+\newcommand{\CoverPage}{%
+  \thispagestyle{empty}
+  \begin{center}
+    \vspace*{10mm}
+    {\TitleFont\textbf{バスで学ぶ グラフ理論}}\\[2mm]
+    {\HOneFont\textbf{西神中央〜明石エリア}}\\[6mm]
+
+    \includegraphics[width=0.92\linewidth]{images/cover_photo.jpg}\\[6mm]
+
+    \Badge{小学3年生から} \quad \Badge{写真たっぷり} \quad \Badge{ルートさがし}\\[8mm]
+    {\large つくった日：\underline{\hspace{22mm}} \quad なまえ：\underline{\hspace{50mm}}}
+  \end{center}
+  \newpage
+}
+
+% ======================
+% 目次っぽいページ（短い）
+% ======================
+\newcommand{\MiniTOC}{%
+  \section*{もくじ}
+  \begin{tabular}{@{}p{0.75\linewidth}r@{}}
+    1. バスと「つながり」 & p.\,2\\
+    2. グラフってなに？ & p.\,4\\
+    3. いちばん近い道（最短） & p.\,8\\
+    4. のりかえ回数（距離） & p.\,10\\
+    5. ワーク（もんだい） & p.\,12\\
+    6. ことばまとめ & p.\,19\\
+  \end{tabular}
+  \vfill
+  {\small ※ページ番号は編集により変わります。}
+  \newpage
+}
+
+% ======================
+% 写真ページテンプレ
+% ======================
+\newcommand{\PhotoPair}[4]{% {左画像}{左説明}{右画像}{右説明}
+  \begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.48\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{#1}
+      \caption{#2}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{#3}
+      \caption{#4}
+    \end{subfigure}
+  \end{figure}
+}
+
+% ======================
+% 文書情報
+% ======================
+\hypersetup{
+  colorlinks=true,
+  linkcolor=ACCENT,
+  urlcolor=KOBE
+}
+
+\title{バスで学ぶグラフ理論（西神中央〜明石）}
+\author{ }
+\date{ }
+
+% ======================
+% 本文
+% ======================
+\begin{document}
+
+% 表紙（厚紙で印刷する想定：印刷設定で紙種を変更）
+\CoverPage
+
+% 2ページ目：もくじ
+\MiniTOC
+
+% --- p.2 ---
+\section{バスと「つながり」}
+\begin{KidBox}{この冊子でやること}
+バス停どうしの「つながり」を、\textbf{点（バス停）}と\textbf{線（路線）}で表します。
+これを\textbf{グラフ}といいます。グラフを使うと、\textbf{いちばん近い行き方}や\textbf{のりかえ回数}が考えやすくなります。
+\end{KidBox}
+
+\PhotoPair{images/bus_kobe.jpg}{神戸市営バス（例の写真）}{images/bus_shinki.jpg}{神姫バス（例の写真）}
+
+\begin{TermBox}
+  \item \textbf{点（バス停）}：とまる場所
+  \item \textbf{線（路線）}：バス停どうしをむすぶ道
+  \item \textbf{のりかえ}：バスをかえること
+\end{TermBox}
+
+\newpage
+
+% --- p.4 ---
+\section{グラフってなに？（かんたん図）}
+\begin{KidBox}{バス停＝点、路線＝線}
+下の図は「おもちゃの路線図」です。ほんものの路線図は、あとで写真や路線図で出します。
+\end{KidBox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=18mm]
+  \Stop{A}{A}
+  \Stop[right=of A]{B}{B}
+  \Stop[below=of B]{C}{C}
+  \Stop[left=of C]{D}{D}
+
+  \draw[edgeKobe] (A) -- (B);
+  \draw[edgeKobe] (B) -- (C);
+  \draw[edgeShinki] (C) -- (D);
+  \draw[edgeWalk] (A) -- (D);
+
+  \node[below=10mm of C,align=left] {%
+    {\small \textcolor{KOBE}{太い青線}=神戸市営（例）\quad
+    \textcolor{SHINKI}{太い赤線}=神姫（例）\quad
+    破線=歩く（例）}
+  };
+\end{tikzpicture}
+\caption{グラフの例（あとで本物のバス停名に置き換えます）}
+\end{figure}
+
+\begin{Quiz}[かんたん]
+AからCへ行くには、どんな道がある？（線をたどって書こう）
+\AnswerLine[2]
+\end{Quiz}
+
+\newpage
+
+% --- p.6 ---
+\section{本物の素材を入れる（路線図・時刻表）}
+\begin{KidBox}{ここに路線図と時刻表の画像を入れます}
+路線図（全体）→ 区間ごとの拡大 → 時刻表（よく使うところだけ）という順にすると読みやすいです。
+\end{KidBox}
+
+% 路線図（画像差し替え）
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\linewidth]{images/route_map_overview.jpg}
+  \caption{路線図（全体）※ここに差し替え}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\linewidth]{images/timetable_sample.jpg}
+  \caption{時刻表（例）※ここに差し替え}
+\end{figure}
+
+\newpage
+
+% --- p.8 ---
+\section{いちばん近い道（最短ルート）}
+\begin{KidBox}{「近い」の定義をえらぶ}
+\textbf{近い}には、いくつかの考え方があります。ここでは2つだけ使います。\\
+(1) \textbf{バス停の数が少ない}（通る点が少ない）\\
+(2) \textbf{のりかえ回数が少ない}
+\end{KidBox}
+
+\begin{Quiz}[最短ルート]
+「西神中央」から「明石駅」まで、\textbf{通るバス停の数が少ない}行き方を、路線図を見て1つ書こう。
+\AnswerLine[3]
+\end{Quiz}
+
+\newpage
+
+% --- p.10 ---
+\section{のりかえ回数（距離の考え方）}
+\begin{KidBox}{のりかえ回数＝「コスト」}
+グラフでは、線に「コスト（イヤさ）」をつけられます。\\
+たとえば、のりかえ1回＝コスト1、同じバスで進む＝コスト0 みたいに決めます。
+\end{KidBox}
+
+\begin{Quiz}[のりかえ]
+「西神中央」→「明石」の行き方で、のりかえ回数が\textbf{いちばん少ない}のはどれ？
+\begin{itemize}[leftmargin=*]
+  \item A案：\underline{\hspace{40mm}}（のりかえ \underline{\hspace{10mm}} 回）
+  \item B案：\underline{\hspace{40mm}}（のりかえ \underline{\hspace{10mm}} 回）
+\end{itemize}
+\end{Quiz}
+
+\newpage
+
+% --- p.12 ---
+\section{ワーク（書き込みページ）}
+\begin{KidBox}{やってみよう}
+このページは「書きこみ用」です。鉛筆で線をひいたり、丸をつけたりしてOK。
+\end{KidBox}
+
+\begin{Quiz}[つながってる？]
+次の2つは、\textbf{バスだけ}で行ける？（行ける＝○ / 行けない＝×）
+\begin{itemize}[leftmargin=*]
+  \item (1) 西神中央 → \underline{\hspace{35mm}} \quad ○ / ×
+  \item (2) \underline{\hspace{35mm}} → 明石駅 \quad ○ / ×
+\end{itemize}
+\end{Quiz}
+
+\begin{Quiz}[えらぶ]
+「早く行きたい」「楽に行きたい」だと、どっちのルートをえらぶ？理由も一言。
+\AnswerLine[2]
+\end{Quiz}
+
+\newpage
+
+% --- p.14 ---
+\section{観察ページ（バスを見た記録）}
+\begin{KidBox}{バスを見たら書こう}
+実際に見たバス・バス停を記録すると、路線図が「自分の地図」になります。
+\end{KidBox}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{18mm}p{34mm}p{34mm}p{34mm}@{}}
+\toprule
+日 & 見た場所（バス停） & バスの名前/番号 & メモ \\
+\midrule
+\underline{\hspace{14mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} \\
+\underline{\hspace{14mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} \\
+\underline{\hspace{14mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} &
+\underline{\hspace{30mm}} \\
+\bottomrule
+\end{tabular}
+\caption{観察メモ}
+\end{table}
+
+\newpage
+
+% --- p.16 ---
+\section{ちょい上：同じ路線でも「見え方」が変わる}
+\begin{KidBox}{地図とグラフのちがい}
+地図は「本当の場所（距離）」が大事。\\
+グラフは「つながり」が大事。\\
+だから、グラフでは「地図と同じ形」に描かなくてOKです。
+\end{KidBox}
+
+\begin{Quiz}[考えよう]
+グラフがあると「便利」なのは、どんなとき？ 1つ書こう。
+\AnswerLine[2]
+\end{Quiz}
+
+\newpage
+
+% --- p.18 ---
+\section{ことばまとめ（用語集）}
+\begin{TermBox}
+  \item \textbf{グラフ}：点と線で「つながり」を表したもの
+  \item \textbf{点（ノード）}：ここではバス停
+  \item \textbf{線（エッジ）}：ここでは路線（移動できる道）
+  \item \textbf{ルート}：点から点へ行く道すじ
+  \item \textbf{最短}：ここでは「バス停の数」や「のりかえ回数」が少ないこと
+\end{TermBox}
+
+\newpage
+
+% --- p.19 ---
+\section{まとめ}
+\begin{KidBox}{今日できるようになったこと}
+\begin{itemize}[leftmargin=*]
+  \item 路線図を「点と線」で見られる
+  \item のりかえ回数や最短ルートを考えられる
+  \item 「つながり」を使って、いろんな問題が解ける
+\end{itemize}
+\end{KidBox}
+
+\vfill
+{\small
+\textbf{次のアイデア：} 鉄道、徒歩ルート、自転車ルートでも同じ考え方が使えます。
+}
+
+% --- p.20 裏表紙 ---
+\newpage
+\thispagestyle{empty}
+\vspace*{20mm}
+\begin{center}
+  {\HOneFont\textbf{おつかれさまでした！}}\\[6mm]
+  \includegraphics[width=0.90\linewidth]{images/back_photo.jpg}\\[6mm]
+  {\large つぎは「家→学校」の最短ルートも作ってみよう。}
+\end{center}
+
+\end{document}

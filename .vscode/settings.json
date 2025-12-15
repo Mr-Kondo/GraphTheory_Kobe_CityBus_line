@@ -1,0 +1,10 @@
+{
+  "cloudlatex.projectId": 1262489,
+  "cloudlatex.enabled": true,
+  "cloudlatex.outDir":  "./.workspace",
+  "latex-workshop.latex.autoBuild.run": "never",
+  "latex-workshop.latex.outDir": "./.workspace",
+  "[latex]": {
+    "editor.formatOnSave": false,
+  }
+}
